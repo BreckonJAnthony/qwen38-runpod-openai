@@ -1,0 +1,27 @@
+FROM ollama/ollama:0.32.5
+
+RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY queue-requirements.txt /app/queue-requirements.txt
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r /app/queue-requirements.txt
+
+COPY queue-handler.py /app/queue-handler.py
+COPY queue-start.sh /app/queue-start.sh
+RUN chmod 0555 /app/queue-handler.py /app/queue-start.sh
+
+ENV OLLAMA_HOST=127.0.0.1:11434 \
+    OLLAMA_KEEP_ALIVE=-1 \
+    OLLAMA_CONTEXT_LENGTH=65536 \
+    OLLAMA_FLASH_ATTENTION=1 \
+    OLLAMA_KV_CACHE_TYPE=q8_0 \
+    OLLAMA_NUM_PARALLEL=1 \
+    OLLAMA_MAX_LOADED_MODELS=1 \
+    OLLAMA_MAX_QUEUE=32 \
+    OLLAMA_LOAD_TIMEOUT=10m
+
+ENTRYPOINT []
+CMD ["/app/queue-start.sh"]
